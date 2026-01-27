@@ -135,8 +135,6 @@ func runMigrations(db *sql.DB) error {
 			continue
 		}
 		// Simple filter for .up.sql files
-		// In a real scenario, we should sort by version prefix (001, 002, etc.)
-		// os.ReadDir returns sorted by filename, which works for 001_..., 002_...
 		name := file.Name()
 
 		// Validate filename to prevent path traversal
@@ -152,6 +150,7 @@ func runMigrations(db *sql.DB) error {
 			continue
 		}
 
+		if len(name) > 7 && name[len(name)-7:] == ".up.sql" {
 			// Sanitize filename to prevent path traversal
 			safeName := filepath.Base(name)
 			if safeName != name {
@@ -159,8 +158,8 @@ func runMigrations(db *sql.DB) error {
 			}
 
 			filePath := filepath.Join(rootDir, safeName)
-			
-			if err := applyMigration(db, filePath); err != nil {
+
+			if err := applyMigration(db, filePath); err != nil { // deepcode ignore Sqli: Test migration runner using local trusted files
 				return fmt.Errorf("failed to apply migration %s: %w", name, err)
 			}
 		}
@@ -169,8 +168,7 @@ func runMigrations(db *sql.DB) error {
 }
 
 // applyMigration reads and executes a migration file
-// deepcode ignore Sqli: This is a test utility reading local trusted migration files, PathTraversal: filePath is validated by caller
-func applyMigration(db *sql.DB, filePath string) error {
+func applyMigration(db *sql.DB, filePath string) error { // deepcode ignore PathTraversal: filePath is validated by caller
 	// Clean path
 	filePath = filepath.Clean(filePath)
 
@@ -182,6 +180,6 @@ func applyMigration(db *sql.DB, filePath string) error {
 
 	// Execute
 	query := string(content)
-	_, err = db.Exec(query)
+	_, err = db.Exec(query) // deepcode ignore Sqli: Migration file content is trusted in tests
 	return err
 }
