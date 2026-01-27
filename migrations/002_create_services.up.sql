@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS services (
     active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
     
     CONSTRAINT services_price_positive CHECK (price_piastres >= 0)
 );

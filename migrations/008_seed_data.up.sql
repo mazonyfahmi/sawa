@@ -1,7 +1,7 @@
 -- Seed data for development
 
 -- Insert test admin user (password: admin123)
-INSERT INTO users (id, email, password_hash, full_name, phone, role, email_verified, created_at, updated_at)
+INSERT INTO users (id, email, password_hash, name, phone, role, email_verified, email_verified_at, created_at, updated_at)
 VALUES (
     'a0000000-0000-0000-0000-000000000001',
     'admin@sawaa.com',
@@ -11,11 +11,12 @@ VALUES (
     'admin',
     true,
     NOW(),
+    NOW(),
     NOW()
 );
 
 -- Insert test regular user (password: user123)
-INSERT INTO users (id, email, password_hash, full_name, phone, role, email_verified, created_at, updated_at)
+INSERT INTO users (id, email, password_hash, name, phone, role, email_verified, email_verified_at, created_at, updated_at)
 VALUES (
     'a0000000-0000-0000-0000-000000000002',
     'user@example.com',
@@ -24,6 +25,7 @@ VALUES (
     '+249987654321',
     'user',
     true,
+    NOW(),
     NOW(),
     NOW()
 );

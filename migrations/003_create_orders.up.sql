@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS orders (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     submitted_at TIMESTAMPTZ,
     completed_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
     
     CONSTRAINT orders_amount_positive CHECK (total_amount_piastres >= 0),
     CONSTRAINT orders_wallet_positive CHECK (wallet_amount_piastres >= 0),
