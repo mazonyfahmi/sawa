@@ -152,27 +152,36 @@ func runMigrations(db *sql.DB) error {
 			continue
 		}
 
-		if len(name) > 7 && name[len(name)-7:] == ".up.sql" {
-			filePath := filepath.Join(rootDir, name)
-			// Clean the path just in case
-			filePath = filepath.Clean(filePath)
-
-			content, err := os.ReadFile(filePath) // deepcode ignore PathTraversal: filePath is constructed from validated filename and fixed root
-			if err != nil {
-				return fmt.Errorf("failed to read migration file %s: %w", name, err)
+			// Sanitize filename to prevent path traversal
+			safeName := filepath.Base(name)
+			if safeName != name {
+				continue // suspicious
 			}
 
-			// Execute migration
-			// We split by ; isn't robust for valid SQL containing ; but specific enough for simple migrations
-			// Better to execute the whole file if the driver supports it
-			_, err = db.Exec(string(content)) // deepcode ignore Sqli: This is a migration runner in a test environment, consuming validated local files
-			if err != nil {
-				// Continue if error is "relation already exists" etc, but pure SQL exec might return error
-				// Let's log and likely fail if critical
-				// For now, treat as critical but maybe wrap
+			filePath := filepath.Join(rootDir, safeName)
+			
+			if err := applyMigration(db, filePath); err != nil {
 				return fmt.Errorf("failed to apply migration %s: %w", name, err)
 			}
 		}
 	}
 	return nil
+}
+
+// applyMigration reads and executes a migration file
+// deepcode ignore Sqli: This is a test utility reading local trusted migration files, PathTraversal: filePath is validated by caller
+func applyMigration(db *sql.DB, filePath string) error {
+	// Clean path
+	filePath = filepath.Clean(filePath)
+
+	// Read file
+	content, err := os.ReadFile(filePath)
+	if err != nil {
+		return err
+	}
+
+	// Execute
+	query := string(content)
+	_, err = db.Exec(query)
+	return err
 }

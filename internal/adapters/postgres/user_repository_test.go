@@ -22,7 +22,7 @@ func TestUserRepository_Create(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000001"),
 		Email:         "test@example.com",
-		PasswordHash:  "hashed_secret",
+		PasswordHash:  TestPasswordHash,
 		Name:          "Test User",
 		Phone:         "+249123456789",
 		Role:          user.RoleUser,
@@ -59,7 +59,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000002"),
 		Email:         "findbyemail@example.com",
-		PasswordHash:  "hashed_secret",
+		PasswordHash:  TestPasswordHash,
 		Name:          "Find By Email User",
 		Phone:         "+249999999999",
 		Role:          user.RoleUser,
@@ -97,7 +97,7 @@ func TestUserRepository_Update(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000003"),
 		Email:         "update@example.com",
-		PasswordHash:  "hashed_secret",
+		PasswordHash:  TestPasswordHash,
 		Name:          "Original Name",
 		Phone:         "+249111111111",
 		Role:          user.RoleUser,
@@ -139,7 +139,7 @@ func TestUserRepository_EmailExists(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000004"),
 		Email:         "exists@example.com",
-		PasswordHash:  "hashed_secret",
+		PasswordHash:  TestPasswordHash,
 		Name:          "Exists User",
 		Phone:         "+249222222222",
 		Role:          user.RoleUser,
