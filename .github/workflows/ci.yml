@@ -112,14 +112,17 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
-      - name: Build
-        run: go build -v -o bin/sawaa-api ./cmd/api
+      - name: Build Ubuntu Binary (Linux/AMD64)
+        env:
+          GOOS: linux
+          GOARCH: amd64
+        run: go build -v -o bin/sawaa-linux-amd64 ./cmd/api
 
-      - name: Upload artifact
+      - name: Upload Ubuntu Binary
         uses: actions/upload-artifact@v4
         with:
-          name: sawaa-api
-          path: bin/sawaa-api
+          name: sawaa-linux-amd64
+          path: bin/sawaa-linux-amd64
 
   # ========================
   # DOCKER
