@@ -18,6 +18,7 @@ import (
 	"github.com/sawaa/backend/internal/application/service"
 	"github.com/sawaa/backend/internal/application/tracking"
 	"github.com/sawaa/backend/internal/application/wallet"
+	"github.com/sawaa/backend/internal/domain/ocr"
 	"github.com/sawaa/backend/internal/infrastructure/config"
 )
 
@@ -30,6 +31,7 @@ type Config struct {
 	WalletService   *wallet.Service
 	TrackingService *tracking.Service
 	ChatService     *chat.Service
+	OCRProvider     ocr.Provider // Interface injection
 	JWTConfig       config.JWTConfig
 	RateLimitConfig config.RateLimitConfig
 	CORSConfig      config.CORSConfig
@@ -67,6 +69,7 @@ func New(cfg Config) http.Handler {
 	walletHandler := handlers.NewWalletHandler(cfg.WalletService)
 	trackingHandler := handlers.NewTrackingHandler(cfg.TrackingService)
 	chatHandler := handlers.NewChatHandler(cfg.ChatService)
+	ocrHandler := handlers.NewOCRHandler(cfg.OCRProvider)
 
 	// Auth middleware
 	authMiddleware := middleware.NewAuthMiddleware(cfg.AuthService, cfg.JWTConfig)
@@ -99,6 +102,9 @@ func New(cfg Config) http.Handler {
 				r.Post("/logout", authHandler.Logout)
 				r.Get("/me", authHandler.Me)
 			})
+
+			// OCR (Protected)
+			r.Post("/ocr/passport", ocrHandler.ExtractPassport)
 
 			// Services (public list, admin CRUD)
 			r.Route("/services", func(r chi.Router) {

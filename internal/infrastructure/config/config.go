@@ -18,6 +18,12 @@ type Config struct {
 	RateLimit RateLimitConfig
 	Scheduler SchedulerConfig
 	Email     EmailConfig
+	Gemini    GeminiConfig
+}
+
+// GeminiConfig holds settings for Google Gemini AI
+type GeminiConfig struct {
+	APIKey string `envconfig:"GEMINI_API_KEY" required:"false"` // Optional for now
 }
 
 // ServerConfig holds HTTP server settings

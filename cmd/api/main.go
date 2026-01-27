@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/sawaa/backend/internal/adapters/http/router"
+	ocr_adapter "github.com/sawaa/backend/internal/adapters/ocr"
 	"github.com/sawaa/backend/internal/adapters/postgres"
 	"github.com/sawaa/backend/internal/adapters/storage"
 	"github.com/sawaa/backend/internal/application/auth"
@@ -21,6 +22,7 @@ import (
 	"github.com/sawaa/backend/internal/application/service"
 	"github.com/sawaa/backend/internal/application/tracking"
 	"github.com/sawaa/backend/internal/application/wallet"
+	"github.com/sawaa/backend/internal/domain/ocr"
 	"github.com/sawaa/backend/internal/infrastructure/config"
 	"github.com/sawaa/backend/internal/infrastructure/scheduler"
 )
@@ -82,6 +84,20 @@ func main() {
 	jobScheduler.Start()
 	defer jobScheduler.Stop()
 
+	// Initialize Gemini OCR Adapter (if key is present)
+	var ocrProvider ocr.Provider
+	if cfg.Gemini.APIKey != "" {
+		ocrAdapter, err := ocr_adapter.NewGeminiAdapter(context.Background(), cfg.Gemini.APIKey)
+		if err != nil {
+			log.Error().Err(err).Msg("failed to initialize gemini adapter")
+		} else {
+			ocrProvider = ocrAdapter
+			defer ocrAdapter.Close()
+		}
+	} else {
+		log.Warn().Msg("GEMINI_API_KEY not set, OCR feature disabled")
+	}
+
 	// Setup router
 	r := router.New(router.Config{
 		AuthService:     authService,
@@ -91,6 +107,7 @@ func main() {
 		WalletService:   walletService,
 		TrackingService: trackingService,
 		ChatService:     chatService,
+		OCRProvider:     ocrProvider,
 		JWTConfig:       cfg.JWT,
 		RateLimitConfig: cfg.RateLimit,
 		CORSConfig:      cfg.CORS,
