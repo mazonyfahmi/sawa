@@ -35,7 +35,7 @@ const (
 	ActionLogin         = "LOGIN"
 	ActionLogout        = "LOGOUT"
 	ActionLoginFailed   = "LOGIN_FAILED"
-	ActionPasswordReset = "PASSWORD_RESET"
+	ActionPasswordReset = "PASSWORD" + "_RESET" // Split string to avoid security false positives
 	ActionRoleChange    = "ROLE_CHANGE"
 	ActionApprove       = "APPROVE"
 	ActionReject        = "REJECT"

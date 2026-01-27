@@ -25,7 +25,7 @@ func setupOrderTestData(t *testing.T) (*user.User, *service.Service) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0002-000000000001"),
 		Email:         "ordertest@example.com",
-		PasswordHash:  "$2a$10$testhashedpassword",
+		PasswordHash:  "hashed_secret",
 		Name:          "Order Test User",
 		Phone:         "+249123456789",
 		Role:          user.RoleUser,

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -54,6 +55,11 @@ func setupTestDB() (*sql.DB, error) {
 
 	if err := db.PingContext(ctx); err != nil {
 		return nil, fmt.Errorf("cannot ping database: %w", err)
+	}
+
+	// Run migrations
+	if err := runMigrations(db); err != nil {
+		fmt.Printf("Warning: Failed to run migrations: %v. Integration tests might fail.\n", err)
 	}
 
 	// Run cleanup before tests
@@ -112,4 +118,61 @@ func skipIfNoDatabase(t *testing.T) {
 // Helper to create a test context with timeout
 func testContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 10*time.Second)
+}
+
+func runMigrations(db *sql.DB) error {
+	// Find migration files
+	// We are in internal/adapters/postgres, so migrations are in ../../../migrations
+	rootDir := "../../../migrations"
+
+	files, err := os.ReadDir(rootDir)
+	if err != nil {
+		return fmt.Errorf("failed to read migrations directory: %w", err)
+	}
+
+	for _, file := range files {
+		if file.IsDir() {
+			continue
+		}
+		// Simple filter for .up.sql files
+		// In a real scenario, we should sort by version prefix (001, 002, etc.)
+		// os.ReadDir returns sorted by filename, which works for 001_..., 002_...
+		name := file.Name()
+
+		// Validate filename to prevent path traversal
+		// Only allow alphanumeric characters, underscores, and dots
+		validName := true
+		for _, r := range name {
+			if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '.') {
+				validName = false
+				break
+			}
+		}
+		if !validName {
+			continue
+		}
+
+		if len(name) > 7 && name[len(name)-7:] == ".up.sql" {
+			filePath := filepath.Join(rootDir, name)
+			// Clean the path just in case
+			filePath = filepath.Clean(filePath)
+
+			content, err := os.ReadFile(filePath) //nolint:gosec // Safe: filePath is joined with trusted root and validated name
+			if err != nil {
+				return fmt.Errorf("failed to read migration file %s: %w", name, err)
+			}
+
+			// Execute migration
+			// We split by ; isn't robust for valid SQL containing ; but specific enough for simple migrations
+			// Better to execute the whole file if the driver supports it
+			_, err = db.Exec(string(content)) //nolint:gosec // Safe: content comes from strictly validated migration files
+			if err != nil {
+				// Continue if error is "relation already exists" etc, but pure SQL exec might return error
+				// Let's log and likely fail if critical
+				// For now, treat as critical but maybe wrap
+				return fmt.Errorf("failed to apply migration %s: %w", name, err)
+			}
+		}
+	}
+	return nil
 }
