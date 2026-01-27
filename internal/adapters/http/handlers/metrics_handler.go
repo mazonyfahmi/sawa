@@ -4,13 +4,11 @@ import (
 	"net/http"
 	// "runtime"  // TODO: Re-enable when metrics are properly implemented
 	"sync/atomic"
-	"time"
 )
 
 var (
 	requestCount uint64
 	errorCount   uint64
-	startTime    = time.Now()
 )
 
 // IncrementRequestCount increments the request counter
