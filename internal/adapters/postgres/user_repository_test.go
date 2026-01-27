@@ -22,7 +22,7 @@ func TestUserRepository_Create(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000001"),
 		Email:         "test@example.com",
-		PasswordHash:  "$2a$10$testhashedpassword",
+		PasswordHash:  "hashed_secret",
 		Name:          "Test User",
 		Phone:         "+249123456789",
 		Role:          user.RoleUser,
@@ -32,7 +32,7 @@ func TestUserRepository_Create(t *testing.T) {
 	}
 
 	// Cleanup first
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 
 	// Test create
 	err := repo.Create(ctx, testUser)
@@ -46,7 +46,7 @@ func TestUserRepository_Create(t *testing.T) {
 	assert.Equal(t, testUser.Role, found.Role)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 }
 
 func TestUserRepository_GetByEmail(t *testing.T) {
@@ -59,7 +59,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000002"),
 		Email:         "findbyemail@example.com",
-		PasswordHash:  "$2a$10$testhashedpassword",
+		PasswordHash:  "hashed_secret",
 		Name:          "Find By Email User",
 		Phone:         "+249999999999",
 		Role:          user.RoleUser,
@@ -69,7 +69,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 	err := repo.Create(ctx, testUser)
 	require.NoError(t, err)
 
@@ -84,7 +84,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 	assert.Error(t, err)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 }
 
 func TestUserRepository_Update(t *testing.T) {
@@ -97,7 +97,7 @@ func TestUserRepository_Update(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000003"),
 		Email:         "update@example.com",
-		PasswordHash:  "$2a$10$testhashedpassword",
+		PasswordHash:  "hashed_secret",
 		Name:          "Original Name",
 		Phone:         "+249111111111",
 		Role:          user.RoleUser,
@@ -107,7 +107,7 @@ func TestUserRepository_Update(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 	err := repo.Create(ctx, testUser)
 	require.NoError(t, err)
 
@@ -126,7 +126,7 @@ func TestUserRepository_Update(t *testing.T) {
 	assert.True(t, found.EmailVerified)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 }
 
 func TestUserRepository_EmailExists(t *testing.T) {
@@ -139,7 +139,7 @@ func TestUserRepository_EmailExists(t *testing.T) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0000-000000000004"),
 		Email:         "exists@example.com",
-		PasswordHash:  "$2a$10$testhashedpassword",
+		PasswordHash:  "hashed_secret",
 		Name:          "Exists User",
 		Phone:         "+249222222222",
 		Role:          user.RoleUser,
@@ -149,7 +149,7 @@ func TestUserRepository_EmailExists(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 	err := repo.Create(ctx, testUser)
 	require.NoError(t, err)
 
@@ -164,5 +164,5 @@ func TestUserRepository_EmailExists(t *testing.T) {
 	assert.False(t, exists)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 }

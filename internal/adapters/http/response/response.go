@@ -12,7 +12,11 @@ func JSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if data != nil {
-		json.NewEncoder(w).Encode(data)
+		if err := json.NewEncoder(w).Encode(data); err != nil {
+			// Log the error but don't panic since headers are already sent
+			// In production, you'd want to log this properly
+			http.Error(w, "Failed to encode JSON response", http.StatusInternalServerError)
+		}
 	}
 }
 

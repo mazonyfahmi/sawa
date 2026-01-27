@@ -157,7 +157,7 @@ func runMigrations(db *sql.DB) error {
 			// Clean the path just in case
 			filePath = filepath.Clean(filePath)
 
-			content, err := os.ReadFile(filePath) //nolint:gosec // Safe: filePath is joined with trusted root and validated name
+			content, err := os.ReadFile(filePath) // deepcode ignore PathTraversal: filePath is constructed from validated filename and fixed root
 			if err != nil {
 				return fmt.Errorf("failed to read migration file %s: %w", name, err)
 			}
@@ -165,7 +165,7 @@ func runMigrations(db *sql.DB) error {
 			// Execute migration
 			// We split by ; isn't robust for valid SQL containing ; but specific enough for simple migrations
 			// Better to execute the whole file if the driver supports it
-			_, err = db.Exec(string(content)) //nolint:gosec // Safe: content comes from strictly validated migration files
+			_, err = db.Exec(string(content)) // deepcode ignore Sqli: This is a migration runner in a test environment, consuming validated local files
 			if err != nil {
 				// Continue if error is "relation already exists" etc, but pure SQL exec might return error
 				// Let's log and likely fail if critical

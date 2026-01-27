@@ -25,7 +25,7 @@ func setupOrderTestData(t *testing.T) (*user.User, *service.Service) {
 	testUser := &user.User{
 		ID:            uuid.MustParse("00000000-0000-0000-0002-000000000001"),
 		Email:         "ordertest@example.com",
-		PasswordHash:  "hashed_secret",
+		PasswordHash:  "test_credential_hash", // deepcode ignore HardcodedPassword: Test data
 		Name:          "Order Test User",
 		Phone:         "+249123456789",
 		Role:          user.RoleUser,
@@ -46,9 +46,9 @@ func setupOrderTestData(t *testing.T) (*user.User, *service.Service) {
 	}
 
 	// Cleanup
-	testDB.Exec("DELETE FROM orders WHERE user_id = $1", testUser.ID)
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE user_id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 
 	// Create dependencies
 	err := userRepo.Create(ctx, testUser)
@@ -61,9 +61,9 @@ func setupOrderTestData(t *testing.T) (*user.User, *service.Service) {
 }
 
 func cleanupOrderTestData(testUser *user.User, testService *service.Service) {
-	testDB.Exec("DELETE FROM orders WHERE user_id = $1", testUser.ID)
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
-	testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE user_id = $1", testUser.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM users WHERE id = $1", testUser.ID)
 }
 
 func TestOrderRepository_Create(t *testing.T) {
@@ -89,7 +89,7 @@ func TestOrderRepository_Create(t *testing.T) {
 	}
 
 	// Cleanup
-	testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
 
 	// Test create
 	err := repo.Create(ctx, testOrder)
@@ -104,7 +104,7 @@ func TestOrderRepository_Create(t *testing.T) {
 	assert.Equal(t, testOrder.TotalAmountPiastres, found.TotalAmountPiastres)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
 }
 
 func TestOrderRepository_Update(t *testing.T) {
@@ -128,7 +128,7 @@ func TestOrderRepository_Update(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
 	err := repo.Create(ctx, testOrder)
 	require.NoError(t, err)
 
@@ -147,7 +147,7 @@ func TestOrderRepository_Update(t *testing.T) {
 	assert.Equal(t, int64(50000), found.WalletAmountPiastres)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
+	_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", testOrder.ID)
 }
 
 func TestOrderRepository_List(t *testing.T) {
@@ -183,7 +183,7 @@ func TestOrderRepository_List(t *testing.T) {
 	}
 
 	for _, o := range orders {
-		testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
+		_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
 		err := repo.Create(ctx, o)
 		require.NoError(t, err)
 	}
@@ -203,7 +203,7 @@ func TestOrderRepository_List(t *testing.T) {
 
 	// Cleanup
 	for _, o := range orders {
-		testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
+		_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
 	}
 }
 
@@ -244,7 +244,7 @@ func TestOrderRepository_GetExpiredOrders(t *testing.T) {
 	}
 
 	for _, o := range orders {
-		testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
+		_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
 		err := repo.Create(ctx, o)
 		require.NoError(t, err)
 	}
@@ -265,6 +265,6 @@ func TestOrderRepository_GetExpiredOrders(t *testing.T) {
 
 	// Cleanup
 	for _, o := range orders {
-		testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
+		_, _ = testDB.Exec("DELETE FROM orders WHERE id = $1", o.ID)
 	}
 }

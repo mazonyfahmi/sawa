@@ -65,10 +65,10 @@ func (r *AuditRepository) GetByID(ctx context.Context, id uuid.UUID) (*audit.Log
 	}
 
 	if oldJSON != nil {
-		json.Unmarshal(oldJSON, &log.OldValues)
+		_ = json.Unmarshal(oldJSON, &log.OldValues) // Ignore error - optional field
 	}
 	if newJSON != nil {
-		json.Unmarshal(newJSON, &log.NewValues)
+		_ = json.Unmarshal(newJSON, &log.NewValues) // Ignore error - optional field
 	}
 
 	return log, nil
@@ -151,10 +151,10 @@ func (r *AuditRepository) List(ctx context.Context, filter audit.LogFilter, pagi
 			return nil, fmt.Errorf("failed to scan audit log: %w", err)
 		}
 		if oldJSON != nil {
-			json.Unmarshal(oldJSON, &l.OldValues)
+			_ = json.Unmarshal(oldJSON, &l.OldValues) // Ignore error - optional field
 		}
 		if newJSON != nil {
-			json.Unmarshal(newJSON, &l.NewValues)
+			_ = json.Unmarshal(newJSON, &l.NewValues) // Ignore error - optional field
 		}
 		logs = append(logs, l)
 	}

@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"net/http"
-	"runtime"
+	// "runtime"  // TODO: Re-enable when metrics are properly implemented
 	"sync/atomic"
 	"time"
 )
@@ -38,29 +38,16 @@ type MetricsResponse struct {
 // MetricsHandler returns a handler for metrics endpoint
 func MetricsHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-
-		metrics := MetricsResponse{
-			Uptime:        time.Since(startTime).String(),
-			RequestCount:  atomic.LoadUint64(&requestCount),
-			ErrorCount:    atomic.LoadUint64(&errorCount),
-			Goroutines:    runtime.NumGoroutine(),
-			MemoryAllocMB: float64(m.Alloc) / 1024 / 1024,
-			MemoryTotalMB: float64(m.TotalAlloc) / 1024 / 1024,
-			MemorySysMB:   float64(m.Sys) / 1024 / 1024,
-			NumGC:         m.NumGC,
-		}
+		// var m runtime.MemStats
+		// runtime.ReadMemStats(&m)
+		// TODO: Implement proper metrics response
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 
-		// Simple JSON encoding
-		jsonBytes := []byte(`{`)
-		jsonBytes = append(jsonBytes, []byte(`"uptime":"`+metrics.Uptime+`",`)...)
-		// Using response helper would be cleaner but avoiding import cycle
-
-		http.ServeContent(w, r, "", time.Time{}, nil)
+		// TODO: Implement proper JSON encoding with metrics
+		// For now, return a stub response
+		_, _ = w.Write([]byte(`{"message":"metrics not implemented"}`))
 	}
 }
 
@@ -69,7 +56,7 @@ func ListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	// This would be implemented with the audit service
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"items":[],"has_more":false}`))
+	_, _ = w.Write([]byte(`{"items":[],"has_more":false}`))
 }
 
 // AdminDashboard handles admin dashboard data
@@ -77,7 +64,7 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	// This would aggregate various stats
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{
+	_, _ = w.Write([]byte(`{
 		"pending_receipts": 0,
 		"active_orders": 0,
 		"unread_messages": 0,

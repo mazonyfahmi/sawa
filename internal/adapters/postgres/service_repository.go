@@ -63,7 +63,7 @@ func (r *ServiceRepository) GetByID(ctx context.Context, id uuid.UUID) (*service
 	}
 
 	if reqJSON != nil {
-		json.Unmarshal(reqJSON, &s.Requirements)
+		_ = json.Unmarshal(reqJSON, &s.Requirements) // Ignore error - optional field
 	}
 
 	// Get images
@@ -161,7 +161,7 @@ func (r *ServiceRepository) List(ctx context.Context, filter service.ServiceFilt
 			return nil, fmt.Errorf("failed to scan service: %w", err)
 		}
 		if reqJSON != nil {
-			json.Unmarshal(reqJSON, &s.Requirements)
+			_ = json.Unmarshal(reqJSON, &s.Requirements) // Ignore error - optional field
 		}
 		services = append(services, s)
 	}

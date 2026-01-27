@@ -34,7 +34,7 @@ func TestServiceRepository_Create(t *testing.T) {
 	}
 
 	// Cleanup
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 
 	// Test create
 	err := repo.Create(ctx, testService)
@@ -49,7 +49,7 @@ func TestServiceRepository_Create(t *testing.T) {
 	assert.Equal(t, 2, len(found.Requirements))
 
 	// Cleanup
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 }
 
 func TestServiceRepository_List(t *testing.T) {
@@ -95,7 +95,7 @@ func TestServiceRepository_List(t *testing.T) {
 
 	// Cleanup and create
 	for _, s := range services {
-		testDB.Exec("DELETE FROM services WHERE id = $1", s.ID)
+		_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", s.ID)
 		err := repo.Create(ctx, s)
 		require.NoError(t, err)
 	}
@@ -123,7 +123,7 @@ func TestServiceRepository_List(t *testing.T) {
 
 	// Cleanup
 	for _, s := range services {
-		testDB.Exec("DELETE FROM services WHERE id = $1", s.ID)
+		_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", s.ID)
 	}
 }
 
@@ -146,7 +146,7 @@ func TestServiceRepository_Update(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 	err := repo.Create(ctx, testService)
 	require.NoError(t, err)
 
@@ -167,7 +167,7 @@ func TestServiceRepository_Update(t *testing.T) {
 	assert.False(t, found.Active)
 
 	// Cleanup
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 }
 
 func TestServiceRepository_Delete(t *testing.T) {
@@ -189,7 +189,7 @@ func TestServiceRepository_Delete(t *testing.T) {
 	}
 
 	// Cleanup and create
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 	err := repo.Create(ctx, testService)
 	require.NoError(t, err)
 
@@ -202,5 +202,5 @@ func TestServiceRepository_Delete(t *testing.T) {
 	assert.Error(t, err)
 
 	// Hard cleanup
-	testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
+	_, _ = testDB.Exec("DELETE FROM services WHERE id = $1", testService.ID)
 }

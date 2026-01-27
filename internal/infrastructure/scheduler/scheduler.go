@@ -37,25 +37,31 @@ func (s *Scheduler) RegisterJobs(orderRepo order.Repository, notifRepo notificat
 	s.auditRepo = auditRepo
 
 	// Order expiration job - runs every 5 minutes
-	s.cron.AddFunc(s.config.ExpireOrdersCron, func() {
+	if _, err := s.cron.AddFunc(s.config.ExpireOrdersCron, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		s.runOrderExpirationJob(ctx, orderRepo)
-	})
+	}); err != nil {
+		log.Fatal().Err(err).Msg("Failed to register order expiration job")
+	}
 
 	// Cleanup old data job - runs daily at 2 AM
-	s.cron.AddFunc(s.config.CleanupCron, func() {
+	if _, err := s.cron.AddFunc(s.config.CleanupCron, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer cancel()
 		s.runCleanupJob(ctx, notifRepo)
-	})
+	}); err != nil {
+		log.Fatal().Err(err).Msg("Failed to register cleanup job")
+	}
 
 	// Email notification worker - runs every minute
-	s.cron.AddFunc(s.config.NotificationsCron, func() {
+	if _, err := s.cron.AddFunc(s.config.NotificationsCron, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
 		defer cancel()
 		s.runNotificationWorker(ctx, notifRepo, cfg.Email)
-	})
+	}); err != nil {
+		log.Fatal().Err(err).Msg("Failed to register notification worker job")
+	}
 
 	log.Info().Msg("Background jobs registered")
 }
