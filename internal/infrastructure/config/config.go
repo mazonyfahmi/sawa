@@ -32,17 +32,17 @@ func (s ServerConfig) Address() string {
 
 // DatabaseConfig holds PostgreSQL connection settings
 type DatabaseConfig struct {
-	Host         string        `envconfig:"DB_HOST" default:"localhost"`
-	Port         int           `envconfig:"DB_PORT" default:"5432"`
-	User         string        `envconfig:"DB_USER" default:"sawaa"`
-	Password     string        `envconfig:"DB_PASSWORD" default:"sawaa"`
-	Database     string        `envconfig:"DB_NAME" default:"sawaa"`
-	SSLMode      string        `envconfig:"DB_SSLMODE" default:"disable"`
-	MaxConns     int32         `envconfig:"DB_MAX_CONNS" default:"25"`
-	MinConns     int32         `envconfig:"DB_MIN_CONNS" default:"5"`
-	MaxConnLife  time.Duration `envconfig:"DB_MAX_CONN_LIFE" default:"1h"`
-	MaxConnIdle  time.Duration `envconfig:"DB_MAX_CONN_IDLE" default:"30m"`
-	HealthCheck  time.Duration `envconfig:"DB_HEALTH_CHECK" default:"1m"`
+	Host        string        `envconfig:"DB_HOST" default:"localhost"`
+	Port        int           `envconfig:"DB_PORT" default:"5432"`
+	User        string        `envconfig:"DB_USER" default:"sawaa"`
+	Password    string        `envconfig:"DB_PASSWORD" default:"sawaa"`
+	Database    string        `envconfig:"DB_NAME" default:"sawaa"`
+	SSLMode     string        `envconfig:"DB_SSLMODE" default:"disable"`
+	MaxConns    int32         `envconfig:"DB_MAX_CONNS" default:"25"`
+	MinConns    int32         `envconfig:"DB_MIN_CONNS" default:"5"`
+	MaxConnLife time.Duration `envconfig:"DB_MAX_CONN_LIFE" default:"1h"`
+	MaxConnIdle time.Duration `envconfig:"DB_MAX_CONN_IDLE" default:"30m"`
+	HealthCheck time.Duration `envconfig:"DB_HEALTH_CHECK" default:"1m"`
 }
 
 func (d DatabaseConfig) DSN() string {
@@ -62,14 +62,14 @@ type JWTConfig struct {
 
 // S3Config holds S3-compatible storage settings
 type S3Config struct {
-	Endpoint        string `envconfig:"S3_ENDPOINT" default:"http://localhost:9000"`
-	Region          string `envconfig:"S3_REGION" default:"us-east-1"`
-	AccessKeyID     string `envconfig:"S3_ACCESS_KEY" default:"minioadmin"`
-	SecretAccessKey string `envconfig:"S3_SECRET_KEY" default:"minioadmin"`
-	BucketReceipts  string `envconfig:"S3_BUCKET_RECEIPTS" default:"receipts"`
-	BucketDocuments string `envconfig:"S3_BUCKET_DOCUMENTS" default:"documents"`
-	BucketServices  string `envconfig:"S3_BUCKET_SERVICES" default:"service-images"`
-	UsePathStyle    bool   `envconfig:"S3_PATH_STYLE" default:"true"` // Required for MinIO
+	Endpoint        string        `envconfig:"S3_ENDPOINT" default:"http://localhost:9000"`
+	Region          string        `envconfig:"S3_REGION" default:"us-east-1"`
+	AccessKeyID     string        `envconfig:"S3_ACCESS_KEY" default:"minioadmin"`
+	SecretAccessKey string        `envconfig:"S3_SECRET_KEY" default:"minioadmin"`
+	BucketReceipts  string        `envconfig:"S3_BUCKET_RECEIPTS" default:"receipts"`
+	BucketDocuments string        `envconfig:"S3_BUCKET_DOCUMENTS" default:"documents"`
+	BucketServices  string        `envconfig:"S3_BUCKET_SERVICES" default:"service-images"`
+	UsePathStyle    bool          `envconfig:"S3_PATH_STYLE" default:"true"` // Required for MinIO
 	PresignExpiry   time.Duration `envconfig:"S3_PRESIGN_EXPIRY" default:"15m"`
 }
 
@@ -91,11 +91,11 @@ type RateLimitConfig struct {
 
 // SchedulerConfig holds background job scheduler settings
 type SchedulerConfig struct {
-	ExpireOrdersCron   string `envconfig:"SCHEDULER_EXPIRE_ORDERS" default:"*/5 * * * *"`  // Every 5 min
-	CleanupCron        string `envconfig:"SCHEDULER_CLEANUP" default:"0 2 * * *"`          // Daily at 2 AM
-	NotificationsCron  string `envconfig:"SCHEDULER_NOTIFICATIONS" default:"* * * * *"`    // Every minute
-	OrderExpiryHours   int    `envconfig:"ORDER_EXPIRY_HOURS" default:"48"`
-	RetentionDays      int    `envconfig:"RETENTION_DAYS" default:"30"`
+	ExpireOrdersCron  string `envconfig:"SCHEDULER_EXPIRE_ORDERS" default:"*/5 * * * *"` // Every 5 min
+	CleanupCron       string `envconfig:"SCHEDULER_CLEANUP" default:"0 2 * * *"`         // Daily at 2 AM
+	NotificationsCron string `envconfig:"SCHEDULER_NOTIFICATIONS" default:"* * * * *"`   // Every minute
+	OrderExpiryHours  int    `envconfig:"ORDER_EXPIRY_HOURS" default:"48"`
+	RetentionDays     int    `envconfig:"RETENTION_DAYS" default:"30"`
 }
 
 // EmailConfig holds email/SMTP settings
