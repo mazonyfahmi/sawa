@@ -1,0 +1,1442 @@
+openapi: 3.0.3
+info:
+  title: SAWAA Backend API
+  description: |
+    SAWAA is a Sudanese visa and travel services platform. This API provides endpoints for
+    user authentication, service browsing, order management, payments, tracking, and chat.
+    
+    ## Authentication
+    Most endpoints require JWT authentication via Bearer token in the Authorization header.
+    Tokens are obtained through the `/auth/login` or `/auth/refresh` endpoints.
+    
+    ## Monetary Values
+    All monetary values are in **piastres** (1 SDG = 100 piastres) stored as int64.
+  version: 1.0.0
+  contact:
+    name: SAWAA Support
+    email: support@sawaa.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+  - url: https://api.sawaa.com/api/v1
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User registration, login, and token management
+  - name: Users
+    description: User profile management
+  - name: Services
+    description: Visa service catalog
+  - name: Orders
+    description: Order creation and management
+  - name: Payments
+    description: Payment receipt handling
+  - name: Wallet
+    description: User wallet and transactions
+  - name: Tracking
+    description: Order tracking and timelines
+  - name: Chat
+    description: Customer support messaging
+  - name: Admin
+    description: Administrative operations
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==================== AUTHENTICATION ====================
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Email already exists
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      description: Uses HTTP-only cookie containing refresh token
+      security: []
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout user
+      responses:
+        '204':
+          description: Logged out successfully
+
+  # ==================== USERS ====================
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user profile
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    patch:
+      tags: [Users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  # ==================== SERVICES ====================
+  /services:
+    get:
+      tags: [Services]
+      summary: List available services
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: visa_type
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of services
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceList'
+
+  /services/{id}:
+    get:
+      tags: [Services]
+      summary: Get service details
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Service details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ==================== ORDERS ====================
+  /orders:
+    get:
+      tags: [Orders]
+      summary: List user orders
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+      responses:
+        '200':
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+    post:
+      tags: [Orders]
+      summary: Create new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      summary: Get order details
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders/{id}/travelers:
+    post:
+      tags: [Orders]
+      summary: Add traveler to order
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTravelerRequest'
+      responses:
+        '201':
+          description: Traveler added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Traveler'
+
+  /orders/{id}/documents/upload-url:
+    post:
+      tags: [Orders]
+      summary: Generate document upload URL
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadURLRequest'
+      responses:
+        '200':
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignedURL'
+
+  /orders/{id}/submit:
+    post:
+      tags: [Orders]
+      summary: Submit order for processing
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Order submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+
+  /orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel order
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+
+  /orders/{id}/timeline:
+    get:
+      tags: [Orders, Tracking]
+      summary: Get order tracking timeline
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Order timeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderTimeline'
+
+  # ==================== PAYMENTS ====================
+  /orders/{id}/receipts:
+    post:
+      tags: [Payments]
+      summary: Upload payment receipt
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReceiptRequest'
+      responses:
+        '201':
+          description: Receipt uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+
+  /orders/{id}/receipts/upload-url:
+    post:
+      tags: [Payments]
+      summary: Generate receipt upload URL
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadURLRequest'
+      responses:
+        '200':
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignedURL'
+
+  # ==================== WALLET ====================
+  /wallet/balance:
+    get:
+      tags: [Wallet]
+      summary: Get wallet balance
+      responses:
+        '200':
+          description: Current balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletBalance'
+
+  /wallet/transactions:
+    get:
+      tags: [Wallet]
+      summary: List wallet transactions
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionList'
+
+  /wallet/apply:
+    post:
+      tags: [Wallet]
+      summary: Apply wallet balance to order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyWalletRequest'
+      responses:
+        '200':
+          description: Wallet applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplyWalletResponse'
+
+  # ==================== CHAT ====================
+  /chat/threads:
+    get:
+      tags: [Chat]
+      summary: List chat threads
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Chat threads
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadList'
+    post:
+      tags: [Chat]
+      summary: Create chat thread
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateThreadRequest'
+      responses:
+        '201':
+          description: Thread created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatThread'
+
+  /chat/threads/{id}/messages:
+    get:
+      tags: [Chat]
+      summary: List thread messages
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageList'
+    post:
+      tags: [Chat]
+      summary: Send message
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+
+  /chat/threads/{id}/read:
+    post:
+      tags: [Chat]
+      summary: Mark thread as read
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204':
+          description: Marked as read
+
+  # ==================== ADMIN ====================
+  /admin/services:
+    post:
+      tags: [Admin]
+      summary: Create service (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceRequest'
+      responses:
+        '201':
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+
+  /admin/services/{id}:
+    put:
+      tags: [Admin]
+      summary: Update service (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceRequest'
+      responses:
+        '200':
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+    delete:
+      tags: [Admin]
+      summary: Delete service (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204':
+          description: Service deleted
+
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: List all orders (Admin)
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: user_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+
+  /admin/orders/{id}/status:
+    patch:
+      tags: [Admin]
+      summary: Update order status (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+
+  /admin/receipts/{id}/approve:
+    post:
+      tags: [Admin]
+      summary: Approve payment receipt (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveReceiptRequest'
+      responses:
+        '200':
+          description: Receipt approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+
+  /admin/receipts/{id}/reject:
+    post:
+      tags: [Admin]
+      summary: Reject payment receipt (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectReceiptRequest'
+      responses:
+        '200':
+          description: Receipt rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+
+  /admin/tracking/templates:
+    get:
+      tags: [Admin, Tracking]
+      summary: List tracking templates (Admin)
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Templates list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateList'
+    post:
+      tags: [Admin, Tracking]
+      summary: Create tracking template (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTemplateRequest'
+      responses:
+        '201':
+          description: Template created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowTemplate'
+
+  /admin/orders/{id}/tracking/apply:
+    post:
+      tags: [Admin, Tracking]
+      summary: Apply tracking template to order (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyTemplateRequest'
+      responses:
+        '200':
+          description: Template applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderTimeline'
+
+  /admin/tracking/steps/{id}/status:
+    patch:
+      tags: [Admin, Tracking]
+      summary: Update step status (Admin)
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStepStatusRequest'
+      responses:
+        '200':
+          description: Status updated
+
+  /admin/wallet/refund:
+    post:
+      tags: [Admin, Wallet]
+      summary: Issue refund to wallet (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: Refund issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+
+  # ==================== HEALTH ====================
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    # ===== ERROR =====
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+
+    # ===== AUTH =====
+    RegisterRequest:
+      type: object
+      required: [email, password, full_name, phone]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        full_name:
+          type: string
+        phone:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    # ===== USER =====
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        full_name:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [user, admin]
+        email_verified:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+        phone:
+          type: string
+
+    # ===== SERVICE =====
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        country:
+          type: string
+        visa_type:
+          type: string
+        price_piastres:
+          type: integer
+          format: int64
+        description:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceImage'
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    ServiceImage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        file_name:
+          type: string
+
+    ServiceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    CreateServiceRequest:
+      type: object
+      required: [title, country, visa_type, price_piastres]
+      properties:
+        title:
+          type: string
+        country:
+          type: string
+        visa_type:
+          type: string
+        price_piastres:
+          type: integer
+          format: int64
+        description:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+
+    UpdateServiceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        country:
+          type: string
+        visa_type:
+          type: string
+        price_piastres:
+          type: integer
+          format: int64
+        description:
+          type: string
+        requirements:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+
+    # ===== ORDER =====
+    OrderStatus:
+      type: string
+      enum:
+        - draft
+        - pending_payment
+        - pending_review
+        - in_progress
+        - payment_confirmed
+        - completed
+        - cancelled
+        - expired
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        service_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        total_amount_piastres:
+          type: integer
+          format: int64
+        wallet_amount_piastres:
+          type: integer
+          format: int64
+        bank_amount_piastres:
+          type: integer
+          format: int64
+        num_travelers:
+          type: integer
+        travelers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Traveler'
+        payment_deadline:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    OrderList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    CreateOrderRequest:
+      type: object
+      required: [service_id, num_travelers]
+      properties:
+        service_id:
+          type: string
+          format: uuid
+        num_travelers:
+          type: integer
+          minimum: 1
+
+    UpdateOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        notes:
+          type: string
+
+    # ===== TRAVELER =====
+    Traveler:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        passport_number:
+          type: string
+        date_of_birth:
+          type: string
+          format: date
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+
+    CreateTravelerRequest:
+      type: object
+      required: [full_name, passport_number, date_of_birth]
+      properties:
+        full_name:
+          type: string
+        passport_number:
+          type: string
+        date_of_birth:
+          type: string
+          format: date
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        file_name:
+          type: string
+        url:
+          type: string
+
+    # ===== PAYMENT =====
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        amount_piastres:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, approved, rejected, voided]
+        image_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    CreateReceiptRequest:
+      type: object
+      required: [amount_piastres, file_key]
+      properties:
+        amount_piastres:
+          type: integer
+          format: int64
+        file_key:
+          type: string
+        bank_reference:
+          type: string
+
+    ApproveReceiptRequest:
+      type: object
+      required: [verified_amount_piastres]
+      properties:
+        verified_amount_piastres:
+          type: integer
+          format: int64
+        credit_to_wallet:
+          type: boolean
+          default: false
+
+    RejectReceiptRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+
+    # ===== WALLET =====
+    WalletBalance:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        balance_piastres:
+          type: integer
+          format: int64
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [credit, debit, refund, adjustment]
+        amount_piastres:
+          type: integer
+          format: int64
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    TransactionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    ApplyWalletRequest:
+      type: object
+      required: [order_id, amount_piastres]
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        amount_piastres:
+          type: integer
+          format: int64
+
+    ApplyWalletResponse:
+      type: object
+      properties:
+        transaction:
+          $ref: '#/components/schemas/Transaction'
+        new_balance:
+          $ref: '#/components/schemas/WalletBalance'
+        order_remaining_piastres:
+          type: integer
+          format: int64
+
+    RefundRequest:
+      type: object
+      required: [user_id, order_id, amount_piastres, reason]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        amount_piastres:
+          type: integer
+          format: int64
+        reason:
+          type: string
+
+    # ===== TRACKING =====
+    FlowTemplate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+        is_active:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateStep'
+        created_at:
+          type: string
+          format: date-time
+
+    TemplateStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        sort_order:
+          type: integer
+        is_milestone:
+          type: boolean
+        notify_user:
+          type: boolean
+
+    TemplateList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowTemplate'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    CreateTemplateRequest:
+      type: object
+      required: [name, steps]
+      properties:
+        name:
+          type: string
+        steps:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+              description:
+                type: string
+              is_milestone:
+                type: boolean
+              notify_user:
+                type: boolean
+
+    OrderTimeline:
+      type: object
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderStepStatus'
+
+    OrderStepStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        step:
+          $ref: '#/components/schemas/TemplateStep'
+        status:
+          type: string
+          enum: [pending, in_progress, completed, skipped]
+        notes:
+          type: string
+        completed_at:
+          type: string
+          format: date-time
+
+    ApplyTemplateRequest:
+      type: object
+      required: [template_id]
+      properties:
+        template_id:
+          type: string
+          format: uuid
+
+    UpdateStepStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, in_progress, completed, skipped]
+        notes:
+          type: string
+
+    # ===== CHAT =====
+    ChatThread:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        status:
+          type: string
+          enum: [open, closed]
+        unread_count:
+          type: integer
+        last_message_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    ThreadList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatThread'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        sender_id:
+          type: string
+          format: uuid
+        sender_role:
+          type: string
+          enum: [user, admin]
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    MessageList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        next_cursor:
+          type: string
+        has_more:
+          type: boolean
+
+    CreateThreadRequest:
+      type: object
+      required: [subject]
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        initial_message:
+          type: string
+
+    SendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    # ===== COMMON =====
+    UploadURLRequest:
+      type: object
+      required: [file_name, content_type]
+      properties:
+        file_name:
+          type: string
+        content_type:
+          type: string
+
+    PresignedURL:
+      type: object
+      properties:
+        upload_url:
+          type: string
+        file_key:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
